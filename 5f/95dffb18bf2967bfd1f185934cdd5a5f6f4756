@@ -1,0 +1,26 @@
+Tests/OpenFileAppTests/ProjectScannerTests.swift
+  s_b395117b133bf9::t_3b98e2a8d83248 95-118
+Sources/OpenFileApp/CodeEditor.swift
+  s_b395117b133bf9::t_3b98e2a8d83248 12-13,108-120
+  s_b395117b133bf9::t_de64ea3d5dc72d 121
+README.md
+  s_b395117b133bf9::t_5b9114f370eaad 11-12
+Sources/OpenFileApp/ProjectStore.swift
+  s_b395117b133bf9::t_3b98e2a8d83248 31-34,91-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "5f95dffb18bf2967bfd1f185934cdd5a5f6f4756",
+  "prompts": {},
+  "sessions": {
+    "s_b395117b133bf9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a01d16-79dc-7ac2-936f-5197f431c9c5",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "许嘉航 <xujiahang0624@163.com>"
+    }
+  }
+}
