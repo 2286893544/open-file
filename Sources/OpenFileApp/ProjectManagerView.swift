@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ProjectManagerView: View {
     @EnvironmentObject private var store: ProjectStore
+    @Environment(\.dismiss) private var dismiss
     let preferredWidth: CGFloat?
 
     init(preferredWidth: CGFloat? = nil) {
@@ -149,7 +150,11 @@ struct ProjectManagerView: View {
                             ProjectRow(
                                 project: project,
                                 editorName: store.selectedEditor?.name ?? "编辑器",
-                                onOpen: { store.open(project) }
+                                onOpen: {
+                                    store.open(project) {
+                                        dismiss()
+                                    }
+                                }
                             )
                         }
                     }

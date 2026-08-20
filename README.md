@@ -9,6 +9,7 @@
 - 按项目名、路径、技术类型或 Git 分支即时搜索
 - 自动识别 Visual Studio Code、Trae CN、Qoder/Qoder CN、Cursor、Windsurf、Zed、Sublime Text、Xcode、Android Studio、微信开发者工具、WebStorm 和 IntelliJ IDEA
 - 默认优先使用 Trae CN；手动切换后记住所选编辑器
+- 打开项目成功后自动收起菜单栏弹窗
 - 支持添加或移除项目扫描目录
 - 深色半透明界面，宽屏双栏和窄屏紧凑布局
 

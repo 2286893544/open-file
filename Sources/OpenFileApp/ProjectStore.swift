@@ -94,7 +94,10 @@ final class ProjectStore: ObservableObject {
         )
     }
 
-    func open(_ project: Project) {
+    func open(
+        _ project: Project,
+        onSuccess: @escaping @MainActor () -> Void = {}
+    ) {
         guard let editor = selectedEditor else {
             statusMessage = StatusMessage(text: "没有检测到可用的代码编辑器", kind: .warning)
             return
@@ -108,6 +111,7 @@ final class ProjectStore: ObservableObject {
                         text: "已用 \(editor.name) 打开 \(project.name)",
                         kind: .success
                     )
+                    onSuccess()
                 case let .failure(error):
                     self?.statusMessage = StatusMessage(
                         text: error.localizedDescription,
