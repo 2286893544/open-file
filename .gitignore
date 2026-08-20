@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+.swiftpm/
+dist/
+DerivedData/
+*.xcuserstate
+design-qa.md
+qa/
+
+# Local Codex scaffold files are not part of the macOS application.
+.codex-plugin/
+.openai/
+.npmrc
+skills/
