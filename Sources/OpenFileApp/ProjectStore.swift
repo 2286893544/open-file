@@ -69,6 +69,7 @@ final class ProjectStore: ObservableObject {
 
     func refresh() {
         scanTask?.cancel()
+        reloadEditors()
         isScanning = true
         let roots = rootPaths.map { URL(fileURLWithPath: $0, isDirectory: true) }
 
@@ -79,6 +80,16 @@ final class ProjectStore: ObservableObject {
             self.projects = projects
             self.isScanning = false
         }
+    }
+
+    private func reloadEditors() {
+        editors = EditorCatalog.installed()
+        guard !editors.contains(where: { $0.id == selectedEditorID }) else { return }
+
+        let savedEditorID = defaults.string(forKey: DefaultsKey.selectedEditor)
+        selectedEditorID = editors.contains(where: { $0.id == savedEditorID })
+            ? (savedEditorID ?? "")
+            : (editors.first?.id ?? "")
     }
 
     func open(_ project: Project) {

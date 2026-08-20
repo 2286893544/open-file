@@ -76,6 +76,22 @@ final class ProjectScannerTests: XCTestCase {
         XCTAssertEqual(ProjectSearch.filter(projects, query: "Node").map(\.name), ["payment-console"])
     }
 
+    func testEditorCatalogDetectsNewlySupportedEditors() {
+        let installedBundleIdentifiers: Set<String> = [
+            "cn.trae.app",
+            "com.aliyun.lingma.ide",
+            "com.google.android.studio"
+        ]
+
+        let editors = EditorCatalog.installed { bundleIdentifier in
+            installedBundleIdentifiers.contains(bundleIdentifier)
+                ? URL(fileURLWithPath: "/Applications/Editor.app")
+                : nil
+        }
+
+        XCTAssertEqual(editors.map(\.name), ["Trae CN", "Qoder CN", "Android Studio"])
+    }
+
     private func createMarker(_ name: String, in directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent(name)

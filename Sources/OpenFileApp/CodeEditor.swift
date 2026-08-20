@@ -17,6 +17,24 @@ enum EditorCatalog {
             systemImage: "chevron.left.forwardslash.chevron.right"
         ),
         CodeEditor(
+            id: "trae-cn",
+            name: "Trae CN",
+            bundleIdentifier: "cn.trae.app",
+            systemImage: "sparkles"
+        ),
+        CodeEditor(
+            id: "qoder-cn",
+            name: "Qoder CN",
+            bundleIdentifier: "com.aliyun.lingma.ide",
+            systemImage: "wand.and.stars"
+        ),
+        CodeEditor(
+            id: "qoder",
+            name: "Qoder",
+            bundleIdentifier: "com.qoder.ide",
+            systemImage: "wand.and.stars"
+        ),
+        CodeEditor(
             id: "cursor",
             name: "Cursor",
             bundleIdentifier: "com.todesktop.230313mzl4w4u92",
@@ -47,6 +65,18 @@ enum EditorCatalog {
             systemImage: "hammer.fill"
         ),
         CodeEditor(
+            id: "android-studio",
+            name: "Android Studio",
+            bundleIdentifier: "com.google.android.studio",
+            systemImage: "apps.iphone"
+        ),
+        CodeEditor(
+            id: "wechat-devtools",
+            name: "微信开发者工具",
+            bundleIdentifier: "com.tencent.webplusdevtools",
+            systemImage: "message"
+        ),
+        CodeEditor(
             id: "webstorm",
             name: "WebStorm",
             bundleIdentifier: "com.jetbrains.WebStorm",
@@ -61,8 +91,16 @@ enum EditorCatalog {
     ]
 
     static func installed(workspace: NSWorkspace = .shared) -> [CodeEditor] {
+        installed { bundleIdentifier in
+            workspace.urlForApplication(withBundleIdentifier: bundleIdentifier)
+        }
+    }
+
+    static func installed(
+        applicationURLForBundleIdentifier: (String) -> URL?
+    ) -> [CodeEditor] {
         supported.filter { editor in
-            workspace.urlForApplication(withBundleIdentifier: editor.bundleIdentifier) != nil
+            applicationURLForBundleIdentifier(editor.bundleIdentifier) != nil
         }
     }
 }

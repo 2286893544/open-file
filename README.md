@@ -7,7 +7,7 @@
 - 菜单栏常驻，使用 SwiftUI `MenuBarExtra` 打开原生弹窗
 - 自动扫描 `Developer`、`Projects`、`Code`、`Workspace`、`Documents` 等常见目录
 - 按项目名、路径、技术类型或 Git 分支即时搜索
-- 自动识别 Visual Studio Code、Cursor、Windsurf、Zed、Sublime Text、Xcode、WebStorm 和 IntelliJ IDEA
+- 自动识别 Visual Studio Code、Trae CN、Qoder/Qoder CN、Cursor、Windsurf、Zed、Sublime Text、Xcode、Android Studio、微信开发者工具、WebStorm 和 IntelliJ IDEA
 - 支持添加或移除扫描目录，并记住默认编辑器
 - 深色半透明界面，宽屏双栏和窄屏紧凑布局
 
