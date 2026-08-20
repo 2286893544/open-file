@@ -1,0 +1,23 @@
+Sources/OpenFileApp/ProjectStore.swift
+  s_b395117b133bf9::t_c94040be4382fc 97-100,114
+README.md
+  s_b395117b133bf9::t_3094f99be40037 12
+Sources/OpenFileApp/ProjectManagerView.swift
+  s_b395117b133bf9::t_c94040be4382fc 6,153-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "413a119eb888e215155e0464122f8dc23b39e9a3",
+  "prompts": {},
+  "sessions": {
+    "s_b395117b133bf9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a01d16-79dc-7ac2-936f-5197f431c9c5",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": "许嘉航 <xujiahang0624@163.com>"
+    }
+  }
+}
