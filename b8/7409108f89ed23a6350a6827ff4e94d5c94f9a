@@ -1,0 +1,53 @@
+Package.swift
+  s_b395117b133bf9::t_21138a006ce5d7 11-12,15,18-27
+  s_b395117b133bf9::t_f67964abf11c0c 1-10,13-14,16-17,28-35
+Sources/OpenFileApp/Project.swift
+  s_b395117b133bf9::t_f67964abf11c0c 1-69
+Sources/OpenFileApp/ProjectManagerView.swift
+  s_b395117b133bf9::t_f40b4d97c34a4c 6,8-11,38-39
+  s_b395117b133bf9::t_e997cff7a708b8 15,51-52,65-70,72,76-77,93,97,102
+  s_b395117b133bf9::t_22462c0e764ef6 37,40-41
+  s_b395117b133bf9::t_f67964abf11c0c 1-5,7,12-14,16-36,42-50,53-64,71,73-75,78-92,94-96,98-101,103-615
+Sources/OpenFileApp/ProjectScanner.swift
+  s_b395117b133bf9::t_f67964abf11c0c 1-34,37-41,44-51,53-55,57-59,63-64,67-165
+  s_b395117b133bf9::t_5db9e4a3f88d0a 35-36,42-43,52,56,60-62,65-66
+Sources/OpenFileApp/CodeEditor.swift
+  s_b395117b133bf9::t_f67964abf11c0c 1-109
+Sources/OpenFileMenuBar/OpenFileMenuBarApp.swift
+  s_b395117b133bf9::t_21138a006ce5d7 1-14
+scripts/build-app.sh
+  s_b395117b133bf9::t_f67964abf11c0c 1-23
+Resources/Info.plist
+  s_b395117b133bf9::t_f67964abf11c0c 1-30
+Sources/OpenFileApp/ProjectStore.swift
+  s_b395117b133bf9::t_f67964abf11c0c 1-144
+Tests/OpenFileAppTests/ProjectScannerTests.swift
+  s_b395117b133bf9::t_f67964abf11c0c 1-84
+Sources/OpenFilePreview/OpenFilePreviewApp.swift
+  s_b395117b133bf9::t_21138a006ce5d7 1-5,8-9,11,13-16
+  s_b395117b133bf9::t_f40b4d97c34a4c 6-7,10,12
+README.md
+  s_b395117b133bf9::t_f67964abf11c0c 1-36
+.gitignore
+  s_b395117b133bf9::t_058fc1544e0ffa 7-8
+  s_b395117b133bf9::t_f67964abf11c0c 1-6,9-14
+Sources/OpenFileApp/OpenFileRootView.swift
+  s_b395117b133bf9::t_21138a006ce5d7 1-4,6,10-11,13-16
+  s_b395117b133bf9::t_f40b4d97c34a4c 5,7-9,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "b87409108f89ed23a6350a6827ff4e94d5c94f9a",
+  "prompts": {},
+  "sessions": {
+    "s_b395117b133bf9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a01d16-79dc-7ac2-936f-5197f431c9c5",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "许嘉航 <xujiahang0624@163.com>"
+    }
+  }
+}
