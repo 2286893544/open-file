@@ -28,9 +28,10 @@ final class ProjectStore: ObservableObject {
         rootPaths = Self.loadRootPaths(defaults: defaults)
 
         let savedEditorID = defaults.string(forKey: DefaultsKey.selectedEditor)
-        selectedEditorID = editors.contains(where: { $0.id == savedEditorID })
-            ? (savedEditorID ?? "")
-            : (editors.first?.id ?? "")
+        selectedEditorID = EditorCatalog.preferredEditorID(
+            in: editors,
+            savedEditorID: savedEditorID
+        )
 
         refresh()
     }
@@ -87,9 +88,10 @@ final class ProjectStore: ObservableObject {
         guard !editors.contains(where: { $0.id == selectedEditorID }) else { return }
 
         let savedEditorID = defaults.string(forKey: DefaultsKey.selectedEditor)
-        selectedEditorID = editors.contains(where: { $0.id == savedEditorID })
-            ? (savedEditorID ?? "")
-            : (editors.first?.id ?? "")
+        selectedEditorID = EditorCatalog.preferredEditorID(
+            in: editors,
+            savedEditorID: savedEditorID
+        )
     }
 
     func open(_ project: Project) {

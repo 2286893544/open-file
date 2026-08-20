@@ -9,6 +9,8 @@ struct CodeEditor: Identifiable, Hashable {
 }
 
 enum EditorCatalog {
+    static let defaultEditorID = "trae-cn"
+
     static let supported: [CodeEditor] = [
         CodeEditor(
             id: "vscode",
@@ -102,6 +104,20 @@ enum EditorCatalog {
         supported.filter { editor in
             applicationURLForBundleIdentifier(editor.bundleIdentifier) != nil
         }
+    }
+
+    static func preferredEditorID(
+        in editors: [CodeEditor],
+        savedEditorID: String?
+    ) -> String {
+        if let savedEditorID,
+           editors.contains(where: { $0.id == savedEditorID }) {
+            return savedEditorID
+        }
+
+        return editors.first(where: { $0.id == defaultEditorID })?.id
+            ?? editors.first?.id
+            ?? ""
     }
 }
 

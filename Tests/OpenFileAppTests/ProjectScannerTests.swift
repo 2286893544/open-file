@@ -92,6 +92,30 @@ final class ProjectScannerTests: XCTestCase {
         XCTAssertEqual(editors.map(\.name), ["Trae CN", "Qoder CN", "Android Studio"])
     }
 
+    func testTraeCNIsTheDefaultEditorButSavedSelectionWins() {
+        let editors = EditorCatalog.supported.filter { editor in
+            ["vscode", "trae-cn", "qoder"].contains(editor.id)
+        }
+
+        XCTAssertEqual(
+            EditorCatalog.preferredEditorID(in: editors, savedEditorID: nil),
+            "trae-cn"
+        )
+        XCTAssertEqual(
+            EditorCatalog.preferredEditorID(in: editors, savedEditorID: "qoder"),
+            "qoder"
+        )
+    }
+
+    func testDefaultEditorFallsBackWhenTraeCNIsNotInstalled() {
+        let editors = EditorCatalog.supported.filter { $0.id == "vscode" }
+
+        XCTAssertEqual(
+            EditorCatalog.preferredEditorID(in: editors, savedEditorID: nil),
+            "vscode"
+        )
+    }
+
     private func createMarker(_ name: String, in directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent(name)
