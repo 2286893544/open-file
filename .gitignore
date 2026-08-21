@@ -6,6 +6,7 @@ DerivedData/
 *.xcuserstate
 design-qa.md
 qa/
+node_modules/
 
 # Local Codex scaffold files are not part of the macOS application.
 .codex-plugin/

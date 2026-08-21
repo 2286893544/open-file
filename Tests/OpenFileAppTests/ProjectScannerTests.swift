@@ -116,6 +116,41 @@ final class ProjectScannerTests: XCTestCase {
         )
     }
 
+    func testMiniProgramProfileDetectsPnpmAndDevelopmentScripts() throws {
+        let projectDirectory = temporaryDirectory.appendingPathComponent("taro-project", isDirectory: true)
+        try FileManager.default.createDirectory(at: projectDirectory, withIntermediateDirectories: true)
+        try Data(
+            """
+            {"scripts":{"dev:weapp":"taro build --type weapp --watch","dev:h5":"taro build --type h5 --watch","build":"taro build"}}
+            """.utf8
+        ).write(to: projectDirectory.appendingPathComponent("package.json"))
+        try Data().write(to: projectDirectory.appendingPathComponent("pnpm-lock.yaml"))
+
+        let project = Project(
+            name: "taro-project",
+            path: projectDirectory.path,
+            kind: .node,
+            lastModified: Date(),
+            gitBranch: nil
+        )
+        let profile = MiniProgramProjectInspector.inspect(project)
+
+        XCTAssertEqual(profile.packageManager, .pnpm)
+        XCTAssertEqual(profile.scripts.map(\.name), ["dev:weapp", "dev:h5"])
+        XCTAssertTrue(profile.isMiniProgram)
+    }
+
+    func testBranchResolutionAcceptsDisplayedRemoteNameAndExactRef() {
+        let branches = [
+            GitBranch(name: "feat/local", isRemote: false, isCurrent: false),
+            GitBranch(name: "origin/feat/remote", isRemote: true, isCurrent: false)
+        ]
+
+        XCTAssertEqual(GitBranch.resolve("feat/remote", in: branches)?.name, "origin/feat/remote")
+        XCTAssertEqual(GitBranch.resolve("origin/feat/remote", in: branches)?.name, "origin/feat/remote")
+        XCTAssertEqual(GitBranch.resolve("feat/missing", in: branches), nil)
+    }
+
     private func createMarker(_ name: String, in directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent(name)

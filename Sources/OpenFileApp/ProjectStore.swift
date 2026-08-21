@@ -107,10 +107,6 @@ final class ProjectStore: ObservableObject {
             Task { @MainActor in
                 switch result {
                 case .success:
-                    self?.statusMessage = StatusMessage(
-                        text: "已用 \(editor.name) 打开 \(project.name)",
-                        kind: .success
-                    )
                     onSuccess()
                 case let .failure(error):
                     self?.statusMessage = StatusMessage(

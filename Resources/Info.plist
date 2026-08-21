@@ -4,8 +4,10 @@
 <dict>
     <key>CFBundleDevelopmentRegion</key>
     <string>zh_CN</string>
-    <key>CFBundleExecutable</key>
-    <string>OpenFile</string>
+	<key>CFBundleExecutable</key>
+	<string>OpenFile</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.xujiahang.open-file</string>
     <key>CFBundleInfoDictionaryVersion</key>

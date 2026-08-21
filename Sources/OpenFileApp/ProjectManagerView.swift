@@ -3,30 +3,41 @@ import SwiftUI
 
 struct ProjectManagerView: View {
     @EnvironmentObject private var store: ProjectStore
+    @EnvironmentObject private var miniProgramWorkspace: MiniProgramWorkspace
     @Environment(\.dismiss) private var dismiss
     let preferredWidth: CGFloat?
+    let onDismiss: (() -> Void)?
 
-    init(preferredWidth: CGFloat? = nil) {
+    init(preferredWidth: CGFloat? = nil, onDismiss: (() -> Void)? = nil) {
         self.preferredWidth = preferredWidth
+        self.onDismiss = onDismiss
     }
 
     var body: some View {
         GeometryReader { proxy in
+            let isCompact = proxy.size.width < 860
             VStack(spacing: 0) {
-                header(isCompact: proxy.size.width < 720)
-                Divider().opacity(0.45)
+                header(isCompact: isCompact)
+                Divider().overlay(Color.white.opacity(0.18))
 
-                if proxy.size.width >= 720 {
+                if !isCompact {
                     HStack(spacing: 0) {
                         projectList
-                        Divider().opacity(0.45)
+                        Divider().overlay(Color.white.opacity(0.18))
                         sidebar
-                            .frame(width: 282)
+                            .frame(width: 370)
                     }
+                } else if miniProgramWorkspace.selectedProject != nil {
+                    MiniProgramWorkspaceView(
+                        workspace: miniProgramWorkspace,
+                        isCompact: true,
+                        onClose: miniProgramWorkspace.clearSelection,
+                        onBranchSwitched: store.refresh
+                    )
                 } else {
                     VStack(spacing: 0) {
                         compactEditorBar
-                        Divider().opacity(0.45)
+                        Divider().overlay(Color.white.opacity(0.18))
                         projectList
                     }
                 }
@@ -37,10 +48,19 @@ struct ProjectManagerView: View {
         }
         .frame(
             width: preferredWidth
-                ?? min(920, max(520, (NSScreen.main?.visibleFrame.width ?? 960) - 40)),
-            height: min(610, max(500, (NSScreen.main?.visibleFrame.height ?? 650) - 40))
+                ?? min(1_160, max(600, (NSScreen.main?.visibleFrame.width ?? 960) - 40)),
+            height: min(700, max(540, (NSScreen.main?.visibleFrame.height ?? 650) - 40))
         )
-        .background(.regularMaterial)
+        .background(LauncherCanvas())
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(LinearGradient(
+                    colors: [Color.white.opacity(0.34), Color(red: 0.40, green: 0.43, blue: 1).opacity(0.52)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ), lineWidth: 1)
+        }
         .tint(Color(red: 0.05, green: 0.52, blue: 0.98))
         .task {
             if store.projects.isEmpty, !store.isScanning {
@@ -53,10 +73,15 @@ struct ProjectManagerView: View {
         HStack(spacing: isCompact ? 10 : 14) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.18))
+                    .fill(LinearGradient(
+                        colors: [Color(red: 0.17, green: 0.58, blue: 1), Color(red: 0.22, green: 0.24, blue: 0.96), Color(red: 0.55, green: 0.22, blue: 1)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                    .shadow(color: Color(red: 0.12, green: 0.42, blue: 1).opacity(0.55), radius: 14, y: 5)
                 Image(systemName: "folder.badge.gearshape")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.white)
             }
             .frame(width: 38, height: 38)
 
@@ -65,7 +90,7 @@ struct ProjectManagerView: View {
                     .font(.system(size: 16, weight: .semibold))
 
                 if !isCompact {
-                    Text("\(store.projects.count) 个项目")
+                    Text("⇧⌘E 呼出 · \(store.projects.count) 个项目")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
@@ -83,6 +108,15 @@ struct ProjectManagerView: View {
                 isSpinning: store.isScanning,
                 action: store.refresh
             )
+
+            if let onDismiss {
+                IconButton(
+                    systemImage: "xmark",
+                    accessibilityLabel: "隐藏 Open File"
+                ) {
+                    onDismiss()
+                }
+            }
 
             IconButton(
                 systemImage: "power",
@@ -117,10 +151,10 @@ struct ProjectManagerView: View {
         }
         .padding(.horizontal, 11)
         .frame(height: 34)
-        .background(Color.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(Color(red: 0.03, green: 0.06, blue: 0.20).opacity(0.78), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                .stroke(Color(red: 0.28, green: 0.57, blue: 1).opacity(0.62), lineWidth: 1)
         }
     }
 
@@ -150,9 +184,17 @@ struct ProjectManagerView: View {
                             ProjectRow(
                                 project: project,
                                 editorName: store.selectedEditor?.name ?? "编辑器",
+                                isSelected: miniProgramWorkspace.selectedProject?.id == project.id,
+                                onDevelop: {
+                                    miniProgramWorkspace.select(project)
+                                },
                                 onOpen: {
                                     store.open(project) {
-                                        dismiss()
+                                        if let onDismiss {
+                                            onDismiss()
+                                        } else {
+                                            dismiss()
+                                        }
                                     }
                                 }
                             )
@@ -164,18 +206,34 @@ struct ProjectManagerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(red: 0.025, green: 0.04, blue: 0.15).opacity(0.24))
     }
 
     private var sidebar: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                editorSection
-                rootsSection
-                summarySection
+            if miniProgramWorkspace.selectedProject != nil {
+                MiniProgramWorkspaceView(
+                    workspace: miniProgramWorkspace,
+                    isCompact: false,
+                    onClose: miniProgramWorkspace.clearSelection,
+                    onBranchSwitched: store.refresh
+                )
+            } else {
+                VStack(alignment: .leading, spacing: 18) {
+                    editorSection
+                    rootsSection
+                    summarySection
+                    MiniProgramWorkspaceView(
+                        workspace: miniProgramWorkspace,
+                        isCompact: false,
+                        onClose: miniProgramWorkspace.clearSelection,
+                        onBranchSwitched: store.refresh
+                    )
+                }
+                .padding(15)
             }
-            .padding(15)
         }
-        .background(Color.black.opacity(0.08))
+        .background(Color(red: 0.04, green: 0.06, blue: 0.20).opacity(0.70))
     }
 
     private var compactEditorBar: some View {
@@ -209,7 +267,7 @@ struct ProjectManagerView: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 48)
-        .background(Color.black.opacity(0.08))
+        .background(Color(red: 0.04, green: 0.06, blue: 0.20).opacity(0.70))
     }
 
     private var editorSection: some View {
@@ -353,9 +411,45 @@ struct ProjectManagerView: View {
     }
 }
 
+private struct LauncherCanvas: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.025, green: 0.035, blue: 0.13),
+                    Color(red: 0.055, green: 0.075, blue: 0.24),
+                    Color(red: 0.07, green: 0.055, blue: 0.27)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Circle()
+                .fill(Color(red: 0.08, green: 0.46, blue: 1).opacity(0.34))
+                .frame(width: 430, height: 430)
+                .blur(radius: 90)
+                .offset(x: -360, y: -230)
+
+            Circle()
+                .fill(Color(red: 0.56, green: 0.20, blue: 1).opacity(0.30))
+                .frame(width: 480, height: 480)
+                .blur(radius: 96)
+                .offset(x: 410, y: 245)
+
+            LinearGradient(
+                colors: [Color.white.opacity(0.06), .clear, Color.white.opacity(0.035)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+}
+
 private struct ProjectRow: View {
     let project: Project
     let editorName: String
+    let isSelected: Bool
+    let onDevelop: () -> Void
     let onOpen: () -> Void
 
     @State private var isHovered = false
@@ -364,7 +458,7 @@ private struct ProjectRow: View {
         HStack(spacing: 12) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(project.kind.tint.opacity(0.14))
+                    .fill(project.kind.tint.opacity(0.22))
                 Image(systemName: project.kind.systemImage)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(project.kind.tint)
@@ -382,7 +476,7 @@ private struct ProjectRow: View {
                         .foregroundStyle(project.kind.tint)
                         .padding(.horizontal, 6)
                         .frame(height: 18)
-                        .background(project.kind.tint.opacity(0.1), in: Capsule())
+                        .background(project.kind.tint.opacity(0.18), in: Capsule())
 
                     if let branch = project.gitBranch {
                         Label(branch, systemImage: "arrow.triangle.branch")
@@ -406,6 +500,15 @@ private struct ProjectRow: View {
                 .foregroundStyle(.tertiary)
                 .frame(width: 72, alignment: .trailing)
 
+            Button(action: onDevelop) {
+                Image(systemName: "hammer.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("打开小程序开发工作台")
+
             Button(action: onOpen) {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.up.forward.app")
@@ -422,19 +525,21 @@ private struct ProjectRow: View {
         .padding(.horizontal, 11)
         .frame(minHeight: 64)
         .background(
-            Color.white.opacity(isHovered ? 0.085 : 0.045),
+            isSelected ? Color(red: 0.12, green: 0.34, blue: 0.90).opacity(0.64) : Color.white.opacity(isHovered ? 0.15 : 0.09),
             in: RoundedRectangle(cornerRadius: 11, style: .continuous)
         )
         .overlay {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(Color.white.opacity(isHovered ? 0.13 : 0.065), lineWidth: 1)
+                .stroke(isSelected ? Color(red: 0.30, green: 0.66, blue: 1).opacity(0.92) : Color.white.opacity(isHovered ? 0.26 : 0.14), lineWidth: 1)
         }
+        .shadow(color: isSelected ? Color.blue.opacity(0.24) : .clear, radius: 12, y: 4)
         .contentShape(Rectangle())
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.16)) {
                 isHovered = hovering
             }
         }
+        .onTapGesture(perform: onDevelop)
         .onTapGesture(count: 2, perform: onOpen)
     }
 }
@@ -450,7 +555,7 @@ private struct EditorOption: View {
                 Image(systemName: editor.systemImage)
                     .font(.system(size: 12, weight: .semibold))
                     .frame(width: 26, height: 26)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 7))
+                    .background(Color.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 7))
 
                 Text(editor.name)
                     .font(.system(size: 12, weight: .medium))
@@ -464,12 +569,12 @@ private struct EditorOption: View {
             .padding(.horizontal, 9)
             .frame(height: 39)
             .background(
-                isSelected ? Color.accentColor.opacity(0.12) : Color.white.opacity(0.035),
+                isSelected ? Color(red: 0.14, green: 0.34, blue: 0.88).opacity(0.50) : Color.white.opacity(0.075),
                 in: RoundedRectangle(cornerRadius: 9, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .stroke(isSelected ? Color.accentColor.opacity(0.35) : Color.white.opacity(0.055), lineWidth: 1)
+                    .stroke(isSelected ? Color(red: 0.31, green: 0.66, blue: 1).opacity(0.82) : Color.white.opacity(0.14), lineWidth: 1)
             }
         }
         .buttonStyle(.plain)
@@ -506,7 +611,7 @@ private struct RootRow: View {
         }
         .padding(.horizontal, 9)
         .frame(height: 34)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .background(Color.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 8))
         .onHover { isHovered = $0 }
     }
 }
@@ -525,7 +630,7 @@ private struct SummaryCard: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 54)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 9))
+        .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 9))
     }
 }
 
@@ -553,7 +658,7 @@ private struct IconButton: View {
                 .rotationEffect(isSpinning ? .degrees(360) : .zero)
                 .animation(isSpinning ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default, value: isSpinning)
                 .frame(width: 32, height: 32)
-                .background(Color.white.opacity(0.065), in: RoundedRectangle(cornerRadius: 9))
+                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
