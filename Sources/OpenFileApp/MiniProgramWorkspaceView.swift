@@ -321,26 +321,58 @@ struct MiniProgramWorkspaceView: View {
                     Button {
                         workspace.startDevelopmentServer()
                     } label: {
-                        Label("启动", systemImage: "play.fill")
+                        Label("新开服务", systemImage: "plus.circle.fill")
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
-                    .disabled(workspace.hasRunningServer || workspace.phase.isBusy)
+                    .disabled(workspace.phase.isBusy)
 
-                    Button("中断") {
-                        workspace.interruptDevelopmentServer()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(!workspace.hasRunningServer)
+                    Text("可重复点击以并行启动")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                }
 
-                    Button("终止") {
-                        workspace.interruptDevelopmentServer(force: true)
+                if !workspace.developmentServices.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("运行中的服务（\(workspace.developmentServices.count)）")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+
+                        ForEach(workspace.developmentServices) { service in
+                            HStack(spacing: 7) {
+                                Circle()
+                                    .fill(.green)
+                                    .frame(width: 6, height: 6)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(service.scriptName)
+                                        .font(.system(size: 11, weight: .semibold))
+                                    Text(service.command)
+                                        .font(.system(size: 9.5, design: .monospaced))
+                                        .foregroundStyle(.tertiary)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                                Button("中断") {
+                                    workspace.interruptDevelopmentServer(service)
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.mini)
+                                Button("终止") {
+                                    workspace.interruptDevelopmentServer(service, force: true)
+                                }
+                                .buttonStyle(.borderless)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.orange)
+                            }
+                            .padding(.vertical, 3)
+                        }
                     }
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.orange)
-                    .disabled(!workspace.hasRunningServer)
+                    .padding(.top, 2)
+
+                    Text("若同一脚本占用固定端口，请为后续实例传入不同端口，否则该实例会自行退出并在日志中显示原因。")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

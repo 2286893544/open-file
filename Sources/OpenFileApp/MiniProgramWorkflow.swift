@@ -147,8 +147,15 @@ struct TerminalCommandSuggestion: Identifiable, Hashable {
     var id: String { command }
 }
 
+struct DevelopmentService: Identifiable, Equatable {
+    let id: UUID
+    let scriptName: String
+    let command: String
+}
+
 @MainActor
-final class MiniProgramWorkspace: ObservableObject {
+final class MiniProgramWorkspace: ObservableObject, Identifiable {
+    let id = UUID()
     @Published private(set) var selectedProject: Project?
     @Published private(set) var profile: MiniProgramProjectProfile?
     @Published var selectedBranchName = ""
@@ -157,13 +164,14 @@ final class MiniProgramWorkspace: ObservableObject {
     @Published private(set) var phase: WorkspacePhase = .idle
     @Published private(set) var logs: [WorkflowLog] = []
     @Published private(set) var terminalHistory: [String] = []
+    @Published private(set) var developmentServices: [DevelopmentService] = []
 
     private var inspectionTask: Task<Void, Never>?
-    private var serverProcess: Process?
-    private var outputPipe: Pipe?
-    private var errorPipe: Pipe?
+    private var serverProcesses: [DevelopmentService.ID: Process] = [:]
+    private var outputPipes: [DevelopmentService.ID: Pipe] = [:]
+    private var errorPipes: [DevelopmentService.ID: Pipe] = [:]
 
-    var hasRunningServer: Bool { serverProcess?.isRunning == true }
+    var hasRunningServer: Bool { !developmentServices.isEmpty }
 
     var selectedBranch: GitBranch? {
         guard let branches = profile?.branches else { return nil }
@@ -334,15 +342,11 @@ final class MiniProgramWorkspace: ObservableObject {
             fail(with: "未找到可启动的开发脚本")
             return
         }
-        guard !hasRunningServer else {
-            append("开发服务已经在运行", kind: .warning)
-            return
-        }
 
         phase = .startingServer
         let command = packageCommand(manager, arguments: ["run", script.name], directory: profile.project.url)
         append("\(manager.displayName) run \(script.name)", kind: .command)
-        startServer(command)
+        startServer(command, scriptName: script.name)
     }
 
     func runTerminalCommand() {
@@ -368,19 +372,27 @@ final class MiniProgramWorkspace: ObservableObject {
         }
     }
 
-    func interruptDevelopmentServer(force: Bool = false) {
-        guard let serverProcess else {
+    func interruptDevelopmentServer(_ service: DevelopmentService, force: Bool = false) {
+        guard let serverProcess = serverProcesses[service.id], serverProcess.isRunning else {
             append("没有由 Open File 启动的开发服务", kind: .output)
             return
         }
 
         phase = .stoppingServer
-        append(force ? "正在终止开发服务…" : "正在中断开发服务…", kind: .command)
+        append("[\(service.scriptName)] \(force ? "正在终止开发服务…" : "正在中断开发服务…")", kind: .command)
         if force {
             serverProcess.terminate()
         } else {
             serverProcess.interrupt()
         }
+    }
+
+    func interruptDevelopmentServer(force: Bool = false) {
+        guard let service = developmentServices.last else {
+            append("没有由 Open File 启动的开发服务", kind: .output)
+            return
+        }
+        interruptDevelopmentServer(service, force: force)
     }
 
     func clearLogs() {
@@ -481,7 +493,12 @@ final class MiniProgramWorkspace: ObservableObject {
         inspectSelectedProject()
     }
 
-    private func startServer(_ command: ShellCommand) {
+    private func startServer(_ command: ShellCommand, scriptName: String) {
+        let service = DevelopmentService(
+            id: UUID(),
+            scriptName: scriptName,
+            command: "\(command.executable) \(command.arguments.joined(separator: " "))"
+        )
         let process = Process()
         let output = Pipe()
         let errorOutput = Pipe()
@@ -495,7 +512,7 @@ final class MiniProgramWorkspace: ObservableObject {
         let appendOutput: (Data) -> Void = { [weak self] data in
             guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { return }
             Task { @MainActor in
-                self?.append(text, kind: .output)
+                self?.append("[\(service.scriptName)] \(text)", kind: .output)
             }
         }
         output.fileHandleForReading.readabilityHandler = { handle in appendOutput(handle.availableData) }
@@ -506,21 +523,23 @@ final class MiniProgramWorkspace: ObservableObject {
             errorOutput?.fileHandleForReading.readabilityHandler = nil
             Task { @MainActor in
                 guard let self else { return }
-                self.serverProcess = nil
-                self.outputPipe = nil
-                self.errorPipe = nil
-                self.phase = .ready
-                self.append("开发服务已结束，退出码 \(finishedProcess.terminationStatus)", kind: finishedProcess.terminationStatus == 0 ? .output : .warning)
+                self.serverProcesses[service.id] = nil
+                self.outputPipes[service.id] = nil
+                self.errorPipes[service.id] = nil
+                self.developmentServices.removeAll { $0.id == service.id }
+                self.phase = self.hasRunningServer ? .runningServer : .ready
+                self.append("[\(service.scriptName)] 开发服务已结束，退出码 \(finishedProcess.terminationStatus)", kind: finishedProcess.terminationStatus == 0 ? .output : .warning)
             }
         }
 
         do {
             try process.run()
-            serverProcess = process
-            outputPipe = output
-            errorPipe = errorOutput
+            serverProcesses[service.id] = process
+            outputPipes[service.id] = output
+            errorPipes[service.id] = errorOutput
+            developmentServices.append(service)
             phase = .runningServer
-            append("开发服务已启动，输出会显示在下方日志中", kind: .success)
+            append("[\(service.scriptName)] 开发服务已启动，输出会显示在下方日志中", kind: .success)
         } catch {
             output.fileHandleForReading.readabilityHandler = nil
             errorOutput.fileHandleForReading.readabilityHandler = nil
@@ -712,6 +731,49 @@ private enum CommandRunner {
         } catch {
             return CommandResult(status: 1, output: "", error: error.localizedDescription)
         }
+    }
+}
+
+@MainActor
+final class MiniProgramWorkspaceTabs: ObservableObject {
+    @Published private(set) var workspaces: [MiniProgramWorkspace] = []
+    @Published private(set) var activeWorkspaceID: MiniProgramWorkspace.ID?
+
+    var activeWorkspace: MiniProgramWorkspace? {
+        workspaces.first(where: { $0.id == activeWorkspaceID })
+    }
+
+    func open(_ project: Project) {
+        if let existing = workspaces.first(where: { $0.selectedProject?.id == project.id }) {
+            activeWorkspaceID = existing.id
+            return
+        }
+
+        let workspace = MiniProgramWorkspace()
+        workspace.select(project)
+        workspaces.append(workspace)
+        activeWorkspaceID = workspace.id
+    }
+
+    func activate(_ workspace: MiniProgramWorkspace) {
+        guard workspaces.contains(where: { $0.id == workspace.id }) else { return }
+        activeWorkspaceID = workspace.id
+    }
+
+    func close(_ workspace: MiniProgramWorkspace) {
+        guard workspaces.contains(where: { $0.id == workspace.id }) else { return }
+        guard !workspace.hasRunningServer else { return }
+
+        let wasActive = activeWorkspaceID == workspace.id
+        workspace.clearSelection()
+        workspaces.removeAll { $0.id == workspace.id }
+        if wasActive {
+            activeWorkspaceID = workspaces.last?.id
+        }
+    }
+
+    func isActive(for project: Project) -> Bool {
+        activeWorkspace?.selectedProject?.id == project.id
     }
 }
 

@@ -3,8 +3,9 @@ import SwiftUI
 
 struct ProjectManagerView: View {
     @EnvironmentObject private var store: ProjectStore
-    @EnvironmentObject private var miniProgramWorkspace: MiniProgramWorkspace
+    @EnvironmentObject private var miniProgramWorkspaces: MiniProgramWorkspaceTabs
     @Environment(\.dismiss) private var dismiss
+    @State private var showingProjectList = false
     let preferredWidth: CGFloat?
     let onDismiss: (() -> Void)?
 
@@ -27,13 +28,8 @@ struct ProjectManagerView: View {
                         sidebar
                             .frame(width: 370)
                     }
-                } else if miniProgramWorkspace.selectedProject != nil {
-                    MiniProgramWorkspaceView(
-                        workspace: miniProgramWorkspace,
-                        isCompact: true,
-                        onClose: miniProgramWorkspace.clearSelection,
-                        onBranchSwitched: store.refresh
-                    )
+                } else if let workspace = miniProgramWorkspaces.activeWorkspace, !showingProjectList {
+                    workspacePanel(workspace, isCompact: true)
                 } else {
                     VStack(spacing: 0) {
                         compactEditorBar
@@ -184,9 +180,10 @@ struct ProjectManagerView: View {
                             ProjectRow(
                                 project: project,
                                 editorName: store.selectedEditor?.name ?? "编辑器",
-                                isSelected: miniProgramWorkspace.selectedProject?.id == project.id,
+                                isSelected: miniProgramWorkspaces.isActive(for: project),
                                 onDevelop: {
-                                    miniProgramWorkspace.select(project)
+                                    miniProgramWorkspaces.open(project)
+                                    showingProjectList = false
                                 },
                                 onOpen: {
                                     store.open(project) {
@@ -211,29 +208,61 @@ struct ProjectManagerView: View {
 
     private var sidebar: some View {
         ScrollView {
-            if miniProgramWorkspace.selectedProject != nil {
-                MiniProgramWorkspaceView(
-                    workspace: miniProgramWorkspace,
-                    isCompact: false,
-                    onClose: miniProgramWorkspace.clearSelection,
-                    onBranchSwitched: store.refresh
-                )
+            if let workspace = miniProgramWorkspaces.activeWorkspace {
+                workspacePanel(workspace, isCompact: false)
             } else {
                 VStack(alignment: .leading, spacing: 18) {
                     editorSection
                     rootsSection
                     summarySection
-                    MiniProgramWorkspaceView(
-                        workspace: miniProgramWorkspace,
-                        isCompact: false,
-                        onClose: miniProgramWorkspace.clearSelection,
-                        onBranchSwitched: store.refresh
-                    )
+                    workspaceSelectionHint
                 }
                 .padding(15)
             }
         }
         .background(Color(red: 0.04, green: 0.06, blue: 0.20).opacity(0.70))
+    }
+
+    private func workspacePanel(_ workspace: MiniProgramWorkspace, isCompact: Bool) -> some View {
+        VStack(spacing: 0) {
+            WorkspaceTabStrip(
+                workspaces: miniProgramWorkspaces.workspaces,
+                activeWorkspaceID: miniProgramWorkspaces.activeWorkspaceID,
+                onActivate: { workspace in
+                    miniProgramWorkspaces.activate(workspace)
+                    showingProjectList = false
+                },
+                onClose: miniProgramWorkspaces.close
+            )
+
+            Divider().overlay(Color.white.opacity(0.12))
+
+            MiniProgramWorkspaceView(
+                workspace: workspace,
+                isCompact: isCompact,
+                onClose: {
+                    if isCompact {
+                        showingProjectList = true
+                    } else {
+                        miniProgramWorkspaces.close(workspace)
+                    }
+                },
+                onBranchSwitched: store.refresh
+            )
+        }
+    }
+
+    private var workspaceSelectionHint: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Label("开发会话", systemImage: "rectangle.stack")
+                .font(.system(size: 12, weight: .semibold))
+            Text("点项目卡片的开发按钮可新开会话。每个会话各自保留终端命令、运行日志和开发服务。")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
     private var compactEditorBar: some View {
@@ -407,6 +436,77 @@ struct ProjectManagerView: View {
 
         if panel.runModal() == .OK, let url = panel.url {
             store.addRoot(url)
+        }
+    }
+}
+
+private struct WorkspaceTabStrip: View {
+    let workspaces: [MiniProgramWorkspace]
+    let activeWorkspaceID: MiniProgramWorkspace.ID?
+    let onActivate: (MiniProgramWorkspace) -> Void
+    let onClose: (MiniProgramWorkspace) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(workspaces) { workspace in
+                    WorkspaceTab(
+                        workspace: workspace,
+                        isActive: workspace.id == activeWorkspaceID,
+                        onActivate: onActivate,
+                        onClose: onClose
+                    )
+                }
+            }
+            .padding(.horizontal, 15)
+            .padding(.vertical, 8)
+        }
+    }
+}
+
+private struct WorkspaceTab: View {
+    @ObservedObject var workspace: MiniProgramWorkspace
+    let isActive: Bool
+    let onActivate: (MiniProgramWorkspace) -> Void
+    let onClose: (MiniProgramWorkspace) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button {
+                onActivate(workspace)
+            } label: {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(workspace.hasRunningServer ? Color.green : Color.secondary.opacity(0.65))
+                        .frame(width: 6, height: 6)
+                    Text(workspace.selectedProject?.name ?? "未命名会话")
+                        .lineLimit(1)
+                }
+                .font(.system(size: 10.5, weight: .semibold))
+                .padding(.leading, 8)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("切换到 \(workspace.selectedProject?.name ?? "开发会话")")
+
+            Button {
+                onClose(workspace)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .frame(width: 20, height: 24)
+            }
+            .buttonStyle(.plain)
+            .disabled(workspace.hasRunningServer)
+            .help(workspace.hasRunningServer ? "请先停止该会话的开发服务" : "关闭会话")
+            .accessibilityLabel("关闭 \(workspace.selectedProject?.name ?? "开发会话")")
+        }
+        .foregroundStyle(isActive ? Color.white : Color.secondary)
+        .background(
+            isActive ? Color.accentColor.opacity(0.54) : Color.white.opacity(0.07),
+            in: Capsule()
+        )
+        .overlay {
+            Capsule().stroke(isActive ? Color.accentColor.opacity(0.9) : Color.white.opacity(0.1), lineWidth: 1)
         }
     }
 }

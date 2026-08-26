@@ -2,7 +2,7 @@ import SwiftUI
 
 public struct OpenFileRootView: View {
     @StateObject private var store = ProjectStore()
-    @StateObject private var miniProgramWorkspace = MiniProgramWorkspace()
+    @StateObject private var miniProgramWorkspaces = MiniProgramWorkspaceTabs()
     private let preferredWidth: CGFloat?
     private let onDismiss: (() -> Void)?
 
@@ -14,7 +14,7 @@ public struct OpenFileRootView: View {
     public var body: some View {
         ProjectManagerView(preferredWidth: preferredWidth, onDismiss: onDismiss)
             .environmentObject(store)
-            .environmentObject(miniProgramWorkspace)
+            .environmentObject(miniProgramWorkspaces)
             .preferredColorScheme(.dark)
     }
 }
